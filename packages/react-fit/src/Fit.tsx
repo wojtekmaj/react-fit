@@ -301,7 +301,11 @@ export default function Fit({
         attributes: true,
         attributeFilter: ['class', 'style'],
       });
+
+      return () => mutationObserver.disconnect();
     }
+
+    return undefined;
   }, [fit]);
 
   function assignRefs(domElement: Element | null) {
