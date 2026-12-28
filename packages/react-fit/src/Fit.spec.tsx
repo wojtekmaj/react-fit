@@ -34,6 +34,34 @@ describe('<Fit /> component', () => {
     expect(container).toMatchSnapshot();
   });
 
+  it('fits within a fixed scroll container on a short page', async () => {
+    const { container } = await render(
+      <>
+        <style>{'html { height: 24px; min-height: 0; }'}</style>
+        <div
+          style={{
+            position: 'fixed',
+            top: 40,
+            left: 40,
+            overflow: 'auto',
+            height: 240,
+            width: 240,
+          }}
+        >
+          <div style={{ height: 20 }}>
+            <Fit>
+              <div data-fit-child style={{ height: 120, width: 120 }} />
+            </Fit>
+          </div>
+        </div>
+      </>,
+    );
+
+    const child = container.querySelector('[data-fit-child]');
+
+    expect(child?.clientHeight).toBe(120);
+  });
+
   it('renders properly given React component as child', async () => {
     function Child() {
       return <span />;
