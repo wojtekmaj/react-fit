@@ -30,7 +30,6 @@ type ClientSizeProperty = 'clientWidth' | 'clientHeight';
 type MinSizeProperty = 'min-width' | 'min-height';
 type OffsetProperty = 'offsetWidth' | 'offsetHeight';
 type OverflowProperty = 'overflowLeft' | 'overflowRight' | 'overflowTop' | 'overflowBottom';
-type ScrollProperty = 'scrollLeft' | 'scrollTop';
 
 const isBrowser = typeof window !== 'undefined';
 
@@ -70,8 +69,7 @@ function alignAxis({
     return;
   }
 
-  const scrollContainerCollisions = detectElementOverflow(parent, scrollContainer);
-  const documentCollisions = detectElementOverflow(parent, document.documentElement);
+  const parentRect = parent.getBoundingClientRect();
 
   const isX = axis === 'x';
   const startProperty: StartProperty = isX ? 'left' : 'top';
@@ -79,29 +77,28 @@ function alignAxis({
   const sizeProperty: SizeProperty = isX ? 'width' : 'height';
   const overflowStartProperty: OverflowProperty = `overflow${capitalize(startProperty)}` as const;
   const overflowEndProperty: OverflowProperty = `overflow${capitalize(endProperty)}` as const;
-  const scrollProperty: ScrollProperty = `scroll${capitalize(startProperty)}` as const;
   const uppercasedSizeProperty = capitalize(sizeProperty);
   const offsetSizeProperty: OffsetProperty = `offset${uppercasedSizeProperty}`;
   const clientSizeProperty: ClientSizeProperty = `client${uppercasedSizeProperty}`;
   const minSizeProperty: MinSizeProperty = `min-${sizeProperty}`;
 
-  const scrollbarWidth = scrollContainer[offsetSizeProperty] - scrollContainer[clientSizeProperty];
+  let availableStartSpace = parentRect[startProperty];
+  let availableEndSpace = document.documentElement[clientSizeProperty] - parentRect[endProperty];
 
-  const startSpacing = typeof spacing === 'object' ? spacing[startProperty] : spacing;
-  let availableStartSpace =
-    -Math.max(
-      scrollContainerCollisions[overflowStartProperty],
-      documentCollisions[overflowStartProperty] + document.documentElement[scrollProperty],
-    ) - startSpacing;
+  if (scrollContainer !== document.documentElement) {
+    const collisions = detectElementOverflow(parent, scrollContainer);
+    const scrollbarWidth =
+      scrollContainer[offsetSizeProperty] - scrollContainer[clientSizeProperty];
 
-  const endSpacing = typeof spacing === 'object' ? spacing[endProperty] : spacing;
-  let availableEndSpace =
-    -Math.max(
-      scrollContainerCollisions[overflowEndProperty],
-      documentCollisions[overflowEndProperty] - document.documentElement[scrollProperty],
-    ) -
-    endSpacing -
-    scrollbarWidth;
+    availableStartSpace = Math.min(availableStartSpace, -collisions[overflowStartProperty]);
+    availableEndSpace = Math.min(
+      availableEndSpace,
+      -collisions[overflowEndProperty] - scrollbarWidth,
+    );
+  }
+
+  availableStartSpace -= typeof spacing === 'object' ? spacing[startProperty] : spacing;
+  availableEndSpace -= typeof spacing === 'object' ? spacing[endProperty] : spacing;
 
   if (secondary) {
     availableStartSpace += parent[clientSizeProperty];
